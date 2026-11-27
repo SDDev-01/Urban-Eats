@@ -62,7 +62,7 @@ def verificar_entorno() -> bool:
     proveedor = ("OpenRouteService" if configuracion.ors_api_key
                  else "OSRM (sin clave); si no hay internet, linea recta")
     print(f"[OK] Rutas del domicilio: {proveedor}")
-    print(f"[OK] Documentacion interactiva: http://{configuracion.host}:{configuracion.puerto}/docs")
+    print(f"[OK] Servicio escuchando en http://{configuracion.host}:{configuracion.puerto}/api/salud")
     print("=" * 60)
     return True
 

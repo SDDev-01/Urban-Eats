@@ -47,10 +47,10 @@ Al arrancar muestra el estado de cada parte, por ejemplo:
 [OK] Base de datos conectada (MariaDB/MySQL 10.4.32-MariaDB)
 [OK] Tablas del servicio verificadas (solicitudes, documentos, rutas)
 [!] IA local no disponible (falta: ollama pull qwen3:4b): el chat respondera en modo basico.
-[OK] Documentacion interactiva: http://127.0.0.1:8000/docs
+[OK] Servicio escuchando en http://127.0.0.1:8000/api/salud
 ```
 
-En **http://127.0.0.1:8000/docs** está Swagger: botón **Authorize**, escribir la clave `X-API-KEY` y probar cada operación.
+El servicio no publica documentación interactiva (Swagger). Lo consume Spring Boot enviando el header `X-API-KEY`.
 
 ### IA local (opcional, gratis)
 

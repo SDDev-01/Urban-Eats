@@ -12,7 +12,7 @@
    - Repartidor: `http://127.0.0.2:8080` → `repartidor.demo@urbaneats.test` → «Como repartidor»
    - Técnico: `http://127.0.0.3:8080` → `tecnico.demo@urbaneats.test`
    - Contraseña de todos: ver `database/fase6/USUARIOS_DE_PRUEBA.md`
-4. Abrir una consola en `servicio-python` y otra con Swagger: `http://127.0.0.1:8000/docs`.
+4. Abrir una consola en `servicio-python` (el servicio corre en `http://127.0.0.1:8000`).
 
 ## Orden de la demostración
 
