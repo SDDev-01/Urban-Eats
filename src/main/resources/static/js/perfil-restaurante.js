@@ -1,8 +1,8 @@
 /* ============================
    PERFIL RESTAURANTE (panel de la cocina)
    ============================
-   Los pedidos llegan del servidor en JSON (GET /perfilRestaurante/pedidos) y se
-   vuelven a pedir cada 15 segundos, asi la cocina ve los pedidos nuevos sin recargar.
+   Los pedidos llegan del servidor en JSON (GET /perfilRestaurante/pedidos) al abrir
+   la pagina. No hay consultas automaticas: para ver pedidos nuevos se recarga la pagina.
    Cada boton (Aceptar, Rechazar, Marcar listo) guarda el cambio en la base con
    POST /perfilRestaurante/pedido/{id}/estado. Antes los botones solo cambiaban la
    pantalla y al recargar todo volvia a "nuevo".
@@ -11,8 +11,6 @@
      nuevo = Solicitado, preparando = En preparacion, listo = Listo para envio,
      encamino = En camino, entregado = Entregado, rechazado = Cancelado
 */
-
-const INTERVALO_ACTUALIZACION_MS = 15000;
 
 let pedidos = [];
 let filtroActivo = 'todos';
@@ -32,7 +30,6 @@ document.addEventListener('DOMContentLoaded', function () {
   iniciarConfirmacionEliminar();
 
   cargarPedidos();
-  setInterval(cargarPedidos, INTERVALO_ACTUALIZACION_MS);
 });
 
 // ---- PEDIDOS DESDE EL SERVIDOR ----
@@ -50,7 +47,7 @@ async function cargarPedidos() {
 
     renderTodo();
     document.getElementById('pedidos-actualizado').textContent =
-      'Actualizado a las ' + new Date().toLocaleTimeString('es-CO') + ' · se actualiza solo cada 15 segundos';
+      'Actualizado a las ' + new Date().toLocaleTimeString('es-CO') + ' · recarga la página para ver pedidos nuevos';
   } catch (e) {
     document.getElementById('pedidos-actualizado').textContent =
       e.message === window.UE.MENSAJE_SESION_CAMBIO ? e.message : 'No se pudieron cargar los pedidos. Reintentando...';

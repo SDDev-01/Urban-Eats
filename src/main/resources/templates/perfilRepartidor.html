@@ -148,7 +148,7 @@
 
       <div th:if="${#lists.isEmpty(pedidosDisponibles)}" class="rep-vacio">
         <i class="fas fa-bell-slash"></i>
-        <p>No hay pedidos listos para recoger. Esta lista se actualiza sola cada 20 segundos.</p>
+        <p>No hay pedidos listos para recoger. Recarga la página para ver pedidos nuevos.</p>
       </div>
 
       <div class="pedido-card" th:each="item : ${pedidosDisponibles}" th:attr="data-pedido=${item.envio.pedido.codigoPedido}">

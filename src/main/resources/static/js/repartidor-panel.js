@@ -7,8 +7,7 @@
    2) Simular recorrido: para la demostracion en un solo computador. Toma la ruta
       cocina -> cliente y avanza el punto cada 2 segundos, guardandolo en la base
       igual que lo haria el GPS. Asi el cliente ve la moto moverse en el mapa.
-   3) Si no hay pedidos en camino, la pagina se recarga cada 20 segundos para que
-      aparezcan los pedidos que las cocinas van marcando como listos.
+   La pagina no se recarga sola: para ver pedidos nuevos, el repartidor la recarga.
 */
 
 const INTERVALO_GPS_MS = 5000;
@@ -151,11 +150,3 @@ function reducirPuntos(puntos, cantidad) {
   const paso = (puntos.length - 1) / (cantidad - 1);
   return Array.from({ length: cantidad }, (_, i) => puntos[Math.round(i * paso)]);
 }
-
-// ---- 3) Recarga automatica mientras no haya un seguimiento en curso ----
-setInterval(() => {
-  const hayEnCamino = document.querySelectorAll('.tarjeta-en-camino').length > 0;
-  if (!seguimientoActivo && !hayEnCamino) {
-    window.location.reload();
-  }
-}, 20000);
