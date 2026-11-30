@@ -1,7 +1,8 @@
 # =====================================================================
 # Urban Eats - arranca todo para la demostracion (Windows PowerShell)
 #   0. Verifica requisitos (scripts\verificar_entorno.ps1)
-#   1. MariaDB de XAMPP y migraciones pendientes (scripts\migrar_bd.ps1)
+#   1. MariaDB de XAMPP y migraciones pendientes (scripts\migrar_bd.ps1),
+#      y Apache de XAMPP para phpMyAdmin (si falla, la demo sigue igual)
 #   2. Ollama (si esta instalado)   3. Servicio Python   4. Spring Boot
 # Uso (desde la carpeta Urban-Eats), o doble clic en scripts\iniciar_demo.cmd:
 #   powershell -ExecutionPolicy Bypass -File scripts\iniciar_demo.ps1
@@ -61,6 +62,22 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+Write-Host "   Apache de XAMPP (para phpMyAdmin en http://localhost/phpmyadmin):"
+$httpd = Join-Path $XamppDir "apache\bin\httpd.exe"
+if (Esta-escuchando 80) {
+    Write-Host "   Ya estaba encendido (puerto 80)"
+} elseif (-not (Test-Path -LiteralPath $httpd)) {
+    Write-Host "   No se encontro $httpd; la aplicacion funciona igual, solo sin phpMyAdmin" -ForegroundColor Yellow
+} else {
+    Start-Process -FilePath $httpd -WorkingDirectory $XamppDir -WindowStyle Hidden
+    if (Esperar-puerto 80 30) {
+        Write-Host "   Apache encendido (puerto 80)"
+    } else {
+        # No detiene la demo: Urban Eats no depende de Apache, solo phpMyAdmin.
+        Write-Host "   Apache no respondio en 30 s (otro programa puede usar el puerto 80). Revisa $XamppDir\apache\logs\error.log" -ForegroundColor Yellow
+    }
+}
+
 Write-Host "2) IA local (Ollama)" -ForegroundColor Yellow
 $ollama = Get-Command ollama -ErrorAction SilentlyContinue
 if ($ollama) {
@@ -107,6 +124,7 @@ if (Esta-escuchando 8080) {
 Write-Host ""
 if ($fallos -eq 0) {
     Write-Host "Listo. Abre http://localhost:8080 (aplicacion) (el servicio Python corre en el puerto 8000)" -ForegroundColor Green
+    if (Esta-escuchando 80) { Write-Host "Base de datos en phpMyAdmin: http://localhost/phpmyadmin" -ForegroundColor Green }
 } else {
     Write-Host "Hubo $fallos problema(s). Revisa los mensajes de arriba." -ForegroundColor Red
 }
