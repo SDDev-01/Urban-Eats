@@ -70,7 +70,7 @@ if ($ollama) {
     Write-Host "   Ollama no esta instalado: el chat funcionara en modo basico"
 }
 
-Write-Host "3) Servicio Python (http://127.0.0.1:8000/docs)" -ForegroundColor Yellow
+Write-Host "3) Servicio Python (http://127.0.0.1:8000)" -ForegroundColor Yellow
 if (Esta-escuchando 8000) {
     Write-Host "   Ya estaba encendido (puerto 8000)"
 } elseif (-not (Test-Path -LiteralPath $python)) {
@@ -106,7 +106,7 @@ if (Esta-escuchando 8080) {
 
 Write-Host ""
 if ($fallos -eq 0) {
-    Write-Host "Listo. Abre http://localhost:8080 (aplicacion) y http://127.0.0.1:8000/docs (servicio Python)" -ForegroundColor Green
+    Write-Host "Listo. Abre http://localhost:8080 (aplicacion) (el servicio Python corre en el puerto 8000)" -ForegroundColor Green
 } else {
     Write-Host "Hubo $fallos problema(s). Revisa los mensajes de arriba." -ForegroundColor Red
 }

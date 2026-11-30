@@ -7,7 +7,7 @@ from fastapi.security import APIKeyHeader
 from app.core.config import configuracion
 from app.core.excepciones import AccesoDenegado
 
-# Esto hace que Swagger (/docs) muestre el boton "Authorize" para escribir la clave.
+# Lee la clave del header X-API-KEY de cada peticion.
 esquema_api_key = APIKeyHeader(name="X-API-KEY", auto_error=False)
 
 
