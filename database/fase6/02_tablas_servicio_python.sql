@@ -23,8 +23,10 @@ CREATE TABLE IF NOT EXISTS solicitud_restaurante (
 	`RazonSocial` VARCHAR(150) NOT NULL, 
 	`TipoPersona` VARCHAR(10) NOT NULL, 
 	`Nit` VARCHAR(15) NOT NULL, 
-	`DigitoVerificacion` VARCHAR(1) NOT NULL, 
-	`MatriculaMercantil` VARCHAR(30), 
+	`DigitoVerificacion` VARCHAR(1) NOT NULL,
+	`NumeroSede` INTEGER NOT NULL DEFAULT 1,
+	`NombreSede` VARCHAR(80),
+	`MatriculaMercantil` VARCHAR(30),
 	`TipoEstablecimiento` VARCHAR(20) NOT NULL, 
 	`Categoria` VARCHAR(60) NOT NULL, 
 	`Telefono` VARCHAR(20) NOT NULL, 
@@ -45,7 +47,7 @@ CREATE TABLE IF NOT EXISTS solicitud_restaurante (
 	`FechaActualizacion` DATETIME, 
 	PRIMARY KEY (`CodigoSolicitud`), 
 	FOREIGN KEY(`CodigoUsuario`) REFERENCES usuario (`CodigoUsuario`), 
-	UNIQUE (`Nit`), 
+	CONSTRAINT uq_solicitud_nit_sede UNIQUE (`Nit`, `NumeroSede`),
 	FOREIGN KEY(`CodigoRevisor`) REFERENCES usuario (`CodigoUsuario`), 
 	FOREIGN KEY(`CodigoRestaurante`) REFERENCES restaurante (`CodigoRestaurante`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

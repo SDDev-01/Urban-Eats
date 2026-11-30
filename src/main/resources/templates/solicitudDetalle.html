@@ -30,6 +30,27 @@
     </form>
   </div>
 
+  <!-- Solo el tecnico: las demas sedes de la misma empresa (mismo NIT), para compararlas. -->
+  <div class="sol-alerta" th:if="${vistaTecnico and s['aviso_sedes'] != null}" style="background:#fff4e5;border-color:#f0a33a;">
+    <i class="fas fa-triangle-exclamation"></i> <span th:text="${s['aviso_sedes']}">Aviso</span>
+  </div>
+  <div class="sol-card" th:if="${vistaTecnico and s['otras_sedes'] != null and !#lists.isEmpty(s['otras_sedes'])}">
+    <h3><i class="fas fa-store"></i> <span th:text="'Otras sedes de esta empresa (NIT ' + ${s['nit']} + ')'">Otras sedes</span></h3>
+    <table class="sol-tabla">
+      <thead><tr><th>Sede</th><th>Nombre</th><th>Matrícula</th><th>Dirección</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${s['otras_sedes']}">
+          <td th:text="${o['numero_sede']}">2</td>
+          <td th:text="${o['nombre_sede'] != null} ? ${o['nombre_sede']} : ${o['nombre_comercial']}">Nombre</td>
+          <td th:text="${o['matricula_mercantil']} ?: '—'"></td>
+          <td th:text="${o['direccion']} + ', ' + ${o['localidad']}"></td>
+          <td><span class="sol-estado" th:classappend="${o['estado']}" th:text="${o['estado']}"></span></td>
+          <td><a th:href="@{'/tecnico/solicitudes/' + ${o['codigo_solicitud']}}">Ver #<span th:text="${o['codigo_solicitud']}"></span></a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
   <div class="sol-grid" style="grid-template-columns: 1fr 1fr; align-items:start;">
     <!-- Datos -->
     <div class="sol-card">
@@ -37,6 +58,7 @@
       <table class="sol-tabla">
         <tr><th>Razón social</th><td th:text="${s['razon_social']}"></td></tr>
         <tr><th>NIT</th><td th:text="${s['nit']} + '-' + ${s['digito_verificacion']} + ' (' + ${s['tipo_persona']} + ')'"></td></tr>
+        <tr><th>Sede</th><td th:text="'Sede ' + ${s['numero_sede']} + (${s['nombre_sede'] != null} ? ' · ' + ${s['nombre_sede']} : '')">Sede 1</td></tr>
         <tr><th>Matrícula</th><td th:text="${s['matricula_mercantil']} ?: '—'"></td></tr>
         <tr><th>Tipo</th><td th:text="${s['tipo_establecimiento']} + ' · ' + ${s['categoria']}"></td></tr>
         <tr><th>Contacto</th><td th:text="${s['telefono']} + ' · ' + ${s['correo']}"></td></tr>

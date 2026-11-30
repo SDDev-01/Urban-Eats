@@ -116,8 +116,10 @@ def main() -> None:
 
     titulo("PASO 9 - DELETE: una solicitud aprobada no se puede borrar, un borrador sí")
     mostrar_error(llamar("DELETE", f"/solicitudes/{codigo}"))
+    # Otra empresa: su propio NIT y su propia matricula (dos establecimientos no comparten matricula).
     borrador = llamar("POST", "/solicitudes", json={**base, "nit": NIT_BORRADOR, "digito_verificacion":
-                                                   str(digito(NIT_BORRADOR)), "enviar": False}).json()
+                                                   str(digito(NIT_BORRADOR)), "matricula_mercantil": "03777667",
+                                                   "razon_social": "Cocina Borrador S.A.S.", "enviar": False}).json()
     llamar("DELETE", f"/solicitudes/{borrador['codigo_solicitud']}")
     print("   Borrador eliminado (HTTP 204 = sin contenido).")
     pausa(PAUSAS)
