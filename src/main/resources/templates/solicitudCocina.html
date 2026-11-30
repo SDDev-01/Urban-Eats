@@ -7,7 +7,6 @@
   <meta name="csrf-token" th:content="${_csrf.token}">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="/css/solicitud.css">
 </head>
 <body>
@@ -105,6 +104,7 @@
           <label for="direccion">Dirección *</label>
           <input id="direccion" name="direccion" required minlength="5" maxlength="200"
                  th:value="${datos['direccion']}" placeholder="Cl. 53 # 27-20">
+          <div class="ayuda">Escribe la dirección exacta, como aparece en la Cámara de Comercio.</div>
         </div>
         <div class="sol-campo" th:classappend="${erroresCampos['localidad'] != null} ? 'con-error'">
           <label for="localidad">Localidad de Bogotá *</label>
@@ -123,13 +123,6 @@
                  th:value="${datos['hora_cierre'] != null} ? ${#strings.substring(datos['hora_cierre'], 0, 5)} : '05:00'">
           <div class="ayuda">Si cierra de madrugada (ej. 05:00), se entiende que es al día siguiente.</div>
         </div>
-      </div>
-      <div class="sol-campo" style="margin-top:0.9rem;">
-        <label>Ubica tu cocina en el mapa (clic para poner el punto)</label>
-        <div id="mapa-cocina" class="sol-mapa"></div>
-        <input type="hidden" id="latitud" name="latitud" th:value="${datos['latitud']}">
-        <input type="hidden" id="longitud" name="longitud" th:value="${datos['longitud']}">
-        <div class="ayuda" id="texto-coordenadas">Sin ubicación: sin ella no se puede calcular la ruta de los domicilios.</div>
       </div>
     </div>
 
@@ -233,8 +226,5 @@
 <div id="toast-container"></div>
 <script src="/js/app.js"></script>
 <script src="/js/solicitud-cocina.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="/js/selector-mapa.js"></script>
-<script>iniciarSelectorMapa('mapa-cocina', 'latitud', 'longitud', 'texto-coordenadas');</script>
 </body>
 </html>

@@ -64,7 +64,6 @@
         <tr><th>Contacto</th><td th:text="${s['telefono']} + ' · ' + ${s['correo']}"></td></tr>
         <tr><th>Dirección</th><td th:text="${s['direccion']} + ', ' + ${s['localidad']}"></td></tr>
         <tr><th>Horario</th><td th:text="${#strings.substring(s['hora_apertura'],0,5)} + ' a ' + ${#strings.substring(s['hora_cierre'],0,5)}"></td></tr>
-        <tr><th>En el mapa</th><td th:text="${s['latitud'] != null} ? 'Sí' : 'No (falta la ubicación)'"></td></tr>
       </table>
       <div class="sol-acciones" th:if="${!vistaTecnico}">
         <a th:if="${s['estado'] == 'Borrador' or s['estado'] == 'Requiere ajustes'}"

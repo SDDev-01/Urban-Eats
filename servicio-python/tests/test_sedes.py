@@ -131,3 +131,12 @@ def test_la_sede_no_se_puede_elegir_a_mano(sesion):
     crear(sesion)
     segunda = crear(sesion, matricula_mercantil="1002", direccion="Cra. 15 # 93-40", numero_sede=7)
     assert segunda.numero_sede == 2
+
+
+def test_corregir_sin_mapa_conserva_la_ubicacion_que_ya_tenia(sesion):
+    """El formulario ya no tiene mapa: si no llega ubicacion, no se borra la anterior."""
+    borrador = crear(sesion, latitud="4.6400000", longitud="-74.0800000", enviar=False)
+    datos = {k: v for k, v in BASE.items() if k not in ("codigo_usuario", "autoriza_datos")}
+    corregida = solicitud_service.actualizar(
+        sesion, borrador.codigo_solicitud, SolicitudActualizar(**{**datos, "enviar": False}), 20)
+    assert corregida.latitud is not None and corregida.longitud is not None
