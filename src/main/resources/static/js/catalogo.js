@@ -141,11 +141,10 @@ function abrirModal(datos) {
   document.getElementById('modal-descripcion').textContent = productoSeleccionado.descripcion;
   document.getElementById('detalle-cantidad').textContent = cantidadModal;
 
-  document.getElementById('modal-imagen-wrap').innerHTML = `
-    <div class="detalle-img-fallback" style="background:${color}; font-size:5rem; display:flex; align-items:center; justify-content:center;">
-      🍽️
-    </div>
-  `;
+  // Foto del plato si existe (images/platos); si no, el icono de siempre.
+  document.getElementById('modal-imagen-wrap').innerHTML = productoSeleccionado.imagen
+    ? `<img class="detalle-img" src="${window.UE.escaparHTML(productoSeleccionado.imagen)}" alt="${window.UE.escaparHTML(productoSeleccionado.nombre)}">`
+    : `<div class="detalle-img-fallback" style="background:${color}; font-size:5rem; display:flex; align-items:center; justify-content:center;">🍽️</div>`;
 
   // Informacion nutricional y sello Balanceado (orientativa, no es consejo medico).
   document.getElementById('modal-stats').innerHTML = window.UE.infoNutricionalHTML(productoSeleccionado);

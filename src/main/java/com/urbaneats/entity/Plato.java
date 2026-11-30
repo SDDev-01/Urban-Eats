@@ -91,4 +91,12 @@ public class Plato {
     public boolean isDisponible() {
         return DISPONIBLE.equalsIgnoreCase(disponibilidad);
     }
+
+    /**
+     * Foto del plato: /images/platos/{nombre-del-plato}.jpg si el archivo existe; si no, null
+     * y las vistas muestran el icono de siempre. No usa ninguna columna de la base.
+     */
+    public String getImagen() {
+        return ImagenesPlatos.ruta(nombre);
+    }
 }

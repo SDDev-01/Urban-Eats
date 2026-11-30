@@ -136,7 +136,8 @@ function productoDesdeDataset(datos) {
     disponible: datos.disponible !== 'false',
     calorias: datos.calorias ? parseInt(datos.calorias) : null,
     etiquetas: datos.etiquetas ? datos.etiquetas.split(',').map(e => e.trim()).filter(Boolean) : [],
-    alergenos: datos.alergenos || ''
+    alergenos: datos.alergenos || '',
+    imagen: datos.imagen || null
   };
 }
 
