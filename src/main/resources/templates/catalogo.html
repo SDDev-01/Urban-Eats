@@ -101,7 +101,8 @@
            th:classappend="${!plato.disponible} ? 'producto-agotado'"
            th:attr="data-categoria=${plato.menu != null ? plato.menu.categoria : ''}, data-precio=${plato.precio}">
         <div class="producto-img-wrap">
-          <span class="producto-emoji"
+          <img th:if="${plato.imagen != null}" class="producto-img" th:src="${plato.imagen}" th:alt="${plato.nombre}" loading="lazy">
+          <span th:if="${plato.imagen == null}" class="producto-emoji"
                 style="display:flex; font-size:3rem; align-items:center; justify-content:center; height:100%;">🍽️</span>
         </div>
         <div class="producto-body">
@@ -120,6 +121,7 @@
             <button class="btn-ver"
                     th:attr="data-id=${plato.codigoPlato},
                              data-nombre=${plato.nombre},
+                             data-imagen=${plato.imagen},
                              data-descripcion=${plato.descripcion},
                              data-precio=${plato.precio},
                              data-categoria=${plato.menu != null ? plato.menu.categoria : ''},

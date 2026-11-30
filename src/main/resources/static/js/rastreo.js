@@ -2,7 +2,7 @@
    URBAN EATS - Rastreo JS
    ============================
    Muestra el estado REAL del pedido (antes era un contador falso de 5 minutos):
-   - Cada 5 segundos consulta GET /rastreo/{id}/datos hasta que el pedido termine.
+   - Al abrir la pagina consulta una vez GET /rastreo/{id}/datos (sin consultas automaticas).
    - Dibuja el mapa con Leaflet + OpenStreetMap: cocina, direccion de entrega y la
      ultima posicion del repartidor (GPS del celular o simulacion de la demo).
    - La ruta por calles la calcula el servicio Python con OpenRouteService u OSRM
@@ -12,7 +12,6 @@
 */
 
 const ID_PEDIDO = window.CODIGO_PEDIDO;
-const INTERVALO_MS = 5000;
 const CENTRO_BOGOTA = [4.6486, -74.0880];
 const esc = (texto) => window.UE.escaparHTML(texto);
 
@@ -32,12 +31,11 @@ let rutaDibujada = false;
 let vistaActual = null;
 let encuadreHecho = false;
 let itemsPintados = false;
-let temporizador = null;
 
 // ---- ARRANQUE ----
 iniciarMapa();
+// Una sola consulta al abrir la pagina; para ver el estado nuevo se recarga la pagina.
 actualizar();
-temporizador = setInterval(actualizar, INTERVALO_MS);
 
 document.getElementById('btn-cancelar-pedido').addEventListener('click', cancelarPedido);
 
@@ -58,12 +56,8 @@ async function actualizar() {
 
     document.getElementById('btn-cancelar-pedido').style.display = datos.puedeCancelar ? 'inline-flex' : 'none';
 
-    // Entregado o cancelado: ya no cambia, se deja de consultar.
-    if (datos.paso === 5 || datos.paso === 0) {
-      clearInterval(temporizador);
-    }
   } catch (e) {
-    document.getElementById('detalle-estado').textContent = 'Sin conexión. Reintentando...';
+    document.getElementById('detalle-estado').textContent = 'Sin conexión. Recarga la página para intentar de nuevo.';
   }
 }
 
