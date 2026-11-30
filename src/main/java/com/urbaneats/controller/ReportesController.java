@@ -147,6 +147,8 @@ public class ReportesController {
 
     /** Para la plantilla: el valor maximo de pedidos por hora (ancho de las barras). */
     public static int maximo(List<Map<String, Object>> filas) {
-        return filas.stream().mapToInt(f -> ((Number) f.get("pedidos")).intValue()).max().orElse(1);
+        // Nunca 0: la plantilla divide por este valor. Una cocina sin pedidos daba error 500.
+        int mayor = filas.stream().mapToInt(f -> ((Number) f.get("pedidos")).intValue()).max().orElse(0);
+        return Math.max(1, mayor);
     }
 }
