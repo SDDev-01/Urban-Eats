@@ -37,8 +37,7 @@ def crear(sesion, **cambios):
 def test_las_sedes_de_un_nit_se_numeran_solas(sesion):
     primera = crear(sesion)
     segunda = crear(sesion, matricula_mercantil="1002", direccion="Cra. 15 # 93-40", localidad="Chapinero")
-    tercera = crear(sesion, matricula_mercantil="1003", direccion="Av. Boyacá # 64-20", localidad="Engativá",
-                    nombre_sede="Sede Occidente")
+    tercera = crear(sesion, matricula_mercantil="1003", direccion="Av. Boyacá # 64-20", localidad="Engativá")
     assert [primera.numero_sede, segunda.numero_sede, tercera.numero_sede] == [1, 2, 3]
 
 
@@ -74,12 +73,6 @@ def test_misma_direccion_del_mismo_nit_se_rechaza(sesion):
         crear(sesion, matricula_mercantil="1002", direccion="cl 53 #27-20")
 
 
-def test_nombre_de_sede_repetido_se_rechaza(sesion):
-    crear(sesion, nombre_sede="Sede Norte")
-    with pytest.raises(ReglaDeNegocio, match="Sede Norte"):
-        crear(sesion, nombre_sede="sede norte", matricula_mercantil="1002", direccion="Cra. 15 # 93-40")
-
-
 def test_aviso_cuando_otra_sede_esta_en_la_misma_localidad(sesion):
     primera = crear(sesion)
     segunda = crear(sesion, matricula_mercantil="1002", direccion="Cl. 45 # 20-10")  # tambien en Teusaquillo
@@ -107,8 +100,8 @@ def test_corregir_datos_conserva_el_numero_de_sede(sesion):
     corregida = solicitud_service.actualizar(
         sesion, segunda.codigo_solicitud,
         SolicitudActualizar(**{**datos, "matricula_mercantil": "1002", "direccion": "Cra. 15 # 93-50",
-                               "nombre_sede": "Sede Chicó", "enviar": False}), 20)
-    assert corregida.numero_sede == 2 and corregida.nombre_sede == "Sede Chicó"
+                               "enviar": False}), 20)
+    assert corregida.numero_sede == 2 and corregida.direccion == "Cra. 15 # 93-50"
 
 
 def test_cambiar_de_nit_le_da_el_numero_del_nit_nuevo(sesion):
@@ -127,11 +120,14 @@ def test_cambiar_de_nit_le_da_el_numero_del_nit_nuevo(sesion):
 def test_nombre_de_la_cocina_segun_la_sede(sesion):
     primera = crear(sesion)
     segunda = crear(sesion, matricula_mercantil="1002", direccion="Cra. 15 # 93-40")
-    tercera = crear(sesion, matricula_mercantil="1003", direccion="Cl. 80 # 30-10", nombre_sede="Sede Norte")
+    tercera = crear(sesion, matricula_mercantil="1003", direccion="Cl. 80 # 30-10")
     assert solicitud_service._nombre_cocina(primera) == "Don Pollo"
     assert solicitud_service._nombre_cocina(segunda) == "Don Pollo – Sede 2"
-    assert solicitud_service._nombre_cocina(tercera) == "Don Pollo – Sede Norte"
+    assert solicitud_service._nombre_cocina(tercera) == "Don Pollo – Sede 3"
 
 
-def test_nombre_de_sede_vacio_se_guarda_como_nulo():
-    assert SolicitudCrear(**{**BASE, "nombre_sede": "   "}).nombre_sede is None
+def test_la_sede_no_se_puede_elegir_a_mano(sesion):
+    """Aunque alguien mande un numero de sede, el sistema pone el suyo."""
+    crear(sesion)
+    segunda = crear(sesion, matricula_mercantil="1002", direccion="Cra. 15 # 93-40", numero_sede=7)
+    assert segunda.numero_sede == 2

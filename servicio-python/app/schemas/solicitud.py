@@ -19,8 +19,6 @@ class SolicitudBase(BaseModel):
     tipo_persona: Literal["Natural", "Juridica"]
     nit: str = Field(examples=["900123456"])
     digito_verificacion: str = Field(examples=["8"])
-    # El numero de sede lo asigna el sistema; aqui solo va un nombre opcional para distinguirla.
-    nombre_sede: str | None = Field(default=None, max_length=80, examples=["Sede Chapinero"])
     matricula_mercantil: str | None = Field(default=None, max_length=30)
     tipo_establecimiento: Literal["Restaurante", "Cocina oculta"]
     categoria: str = Field(min_length=3, max_length=60, examples=["Casera"])
@@ -33,7 +31,7 @@ class SolicitudBase(BaseModel):
     hora_apertura: time
     hora_cierre: time
 
-    @field_validator("nombre_sede", "matricula_mercantil")
+    @field_validator("matricula_mercantil")
     @classmethod
     def vacio_es_nulo(cls, valor: str | None) -> str | None:
         valor = " ".join((valor or "").split())
@@ -139,8 +137,7 @@ class SolicitudRespuesta(BaseModel):
     tipo_persona: str
     nit: str
     digito_verificacion: str
-    numero_sede: int = 1
-    nombre_sede: str | None = None
+    numero_sede: int = 1  # lo asigna el sistema
     matricula_mercantil: str | None
     tipo_establecimiento: str
     categoria: str
@@ -169,7 +166,6 @@ class SedeResumen(BaseModel):
 
     codigo_solicitud: int
     numero_sede: int
-    nombre_sede: str | None
     nombre_comercial: str
     matricula_mercantil: str | None
     direccion: str

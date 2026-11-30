@@ -25,7 +25,6 @@ CREATE TABLE IF NOT EXISTS solicitud_restaurante (
 	`Nit` VARCHAR(15) NOT NULL, 
 	`DigitoVerificacion` VARCHAR(1) NOT NULL,
 	`NumeroSede` INTEGER NOT NULL DEFAULT 1,
-	`NombreSede` VARCHAR(80),
 	`MatriculaMercantil` VARCHAR(30),
 	`TipoEstablecimiento` VARCHAR(20) NOT NULL, 
 	`Categoria` VARCHAR(60) NOT NULL, 

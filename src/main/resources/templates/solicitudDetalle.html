@@ -41,7 +41,7 @@
       <tbody>
         <tr th:each="o : ${s['otras_sedes']}">
           <td th:text="${o['numero_sede']}">2</td>
-          <td th:text="${o['nombre_sede'] != null} ? ${o['nombre_sede']} : ${o['nombre_comercial']}">Nombre</td>
+          <td th:text="${o['nombre_comercial']}">Nombre</td>
           <td th:text="${o['matricula_mercantil']} ?: '—'"></td>
           <td th:text="${o['direccion']} + ', ' + ${o['localidad']}"></td>
           <td><span class="sol-estado" th:classappend="${o['estado']}" th:text="${o['estado']}"></span></td>
@@ -58,7 +58,7 @@
       <table class="sol-tabla">
         <tr><th>Razón social</th><td th:text="${s['razon_social']}"></td></tr>
         <tr><th>NIT</th><td th:text="${s['nit']} + '-' + ${s['digito_verificacion']} + ' (' + ${s['tipo_persona']} + ')'"></td></tr>
-        <tr><th>Sede</th><td th:text="'Sede ' + ${s['numero_sede']} + (${s['nombre_sede'] != null} ? ' · ' + ${s['nombre_sede']} : '')">Sede 1</td></tr>
+        <tr><th>Sede</th><td th:text="'Sede ' + ${s['numero_sede']} + ' (número automático)'">Sede 1</td></tr>
         <tr><th>Matrícula</th><td th:text="${s['matricula_mercantil']} ?: '—'"></td></tr>
         <tr><th>Tipo</th><td th:text="${s['tipo_establecimiento']} + ' · ' + ${s['categoria']}"></td></tr>
         <tr><th>Contacto</th><td th:text="${s['telefono']} + ' · ' + ${s['correo']}"></td></tr>

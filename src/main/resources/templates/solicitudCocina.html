@@ -50,23 +50,17 @@
           <label for="nit">NIT (sin dígito de verificación) *</label>
           <input id="nit" name="nit" required inputmode="numeric" autocomplete="off" data-solo-numeros="15"
                  th:value="${datos['nit']}" placeholder="900123456">
-          <div class="ayuda">Solo números, sin el dígito de verificación. Si lo pegas con puntos, se quitan solos.</div>
+          <div class="ayuda">Solo números, sin el dígito de verificación. Si lo pegas con puntos, se quitan solos.
+            <span th:if="${codigoEdicion == null or datos['numero_sede'] == null}">¿Varias sedes? Registra una solicitud
+              por sede con el mismo NIT: Urban Eats las numera solo (Sede 1, 2, 3…).</span>
+            <span th:if="${codigoEdicion != null and datos['numero_sede'] != null}"
+                  th:text="'Esta solicitud es la sede ' + ${datos['numero_sede']} + ' de tu NIT (número automático).'"></span></div>
         </div>
         <div class="sol-campo" th:classappend="${erroresCampos['solicitud'] != null} ? 'con-error'">
           <label for="digito_verificacion">Dígito de verificación (DV) *</label>
           <input id="digito_verificacion" name="digito_verificacion" required inputmode="numeric"
                  autocomplete="off" data-solo-numeros="1" th:value="${datos['digito_verificacion']}" placeholder="8">
           <div class="ayuda">El número después del guion en el RUT. Se verifica con el algoritmo de la DIAN.</div>
-        </div>
-        <div class="sol-campo">
-          <label for="nombre_sede">Nombre de la sede (opcional)</label>
-          <input id="nombre_sede" name="nombre_sede" maxlength="80"
-                 th:value="${datos['nombre_sede']}" placeholder="Ej: Sede Chapinero">
-          <div class="ayuda" th:if="${codigoEdicion == null or datos['numero_sede'] == null}">
-            ¿Tu empresa tiene varias sedes? Registra una solicitud por sede con el mismo NIT.
-            Urban Eats le asigna el número (Sede 1, 2, 3…) automáticamente.</div>
-          <div class="ayuda" th:if="${codigoEdicion != null and datos['numero_sede'] != null}"
-               th:text="'Esta solicitud es la sede ' + ${datos['numero_sede']} + ' de tu NIT. El número lo asigna Urban Eats.'"></div>
         </div>
         <div class="sol-campo">
           <label for="matricula_mercantil">Matrícula mercantil de esta sede</label>

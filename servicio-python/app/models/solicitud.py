@@ -36,7 +36,7 @@ TIPOS_DOCUMENTO = [RUT, CAMARA_COMERCIO, CONCEPTO_SANITARIO, CERT_MANIPULACION, 
 
 class SolicitudRestaurante(Base):
     """Una solicitud por sede. Una empresa (un NIT) puede registrar varias sedes:
-    el sistema numera cada una (Sede 1, 2, 3...) y cada sede trae su propia matricula
+    el sistema numera cada una sola (Sede 1, 2, 3...) y cada sede trae su propia matricula
     mercantil, porque cada establecimiento de comercio tiene la suya."""
 
     __tablename__ = "solicitud_restaurante"
@@ -50,7 +50,6 @@ class SolicitudRestaurante(Base):
     nit: Mapped[str] = mapped_column("Nit", String(15))
     digito_verificacion: Mapped[str] = mapped_column("DigitoVerificacion", String(1))
     numero_sede: Mapped[int] = mapped_column("NumeroSede", Integer, default=1, server_default="1")  # lo asigna el sistema
-    nombre_sede: Mapped[str | None] = mapped_column("NombreSede", String(80))  # opcional: "Sede Chapinero"
     matricula_mercantil: Mapped[str | None] = mapped_column("MatriculaMercantil", String(30))
     tipo_establecimiento: Mapped[str] = mapped_column("TipoEstablecimiento", String(20))  # Restaurante / Cocina oculta
     categoria: Mapped[str] = mapped_column("Categoria", String(60))

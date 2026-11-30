@@ -70,7 +70,7 @@ public class SolicitudCocinaController {
             "Pizzas y pastas", "Comida rápida", "Panadería y cafetería");
 
     private static final List<String> CAMPOS_SOLICITUD = List.of(
-            "nombre_comercial", "razon_social", "tipo_persona", "nit", "digito_verificacion", "nombre_sede", "matricula_mercantil",
+            "nombre_comercial", "razon_social", "tipo_persona", "nit", "digito_verificacion", "matricula_mercantil",
             "tipo_establecimiento", "categoria", "telefono", "correo", "direccion", "localidad", "latitud",
             "longitud", "hora_apertura", "hora_cierre");
 

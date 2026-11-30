@@ -93,7 +93,6 @@ def listar(sesion: Session, estado: str | None = None, localidad: str | None = N
         patron = f"%{texto.strip()}%"
         consulta = consulta.where(or_(SolicitudRestaurante.nombre_comercial.ilike(patron),
                                       SolicitudRestaurante.razon_social.ilike(patron),
-                                      SolicitudRestaurante.nombre_sede.ilike(patron),
                                       SolicitudRestaurante.nit.like(patron)))
 
     total = sesion.scalar(select(func.count()).select_from(consulta.subquery()))
@@ -245,7 +244,7 @@ def _validar_sede(sesion: Session, datos, actual: SolicitudRestaurante | None = 
     Reglas (una empresa = un NIT, cada sede = un establecimiento de comercio):
       - Las sedes de un mismo NIT deben tener la misma razon social.
       - Cada sede tiene su propia matricula mercantil: no se repite en ninguna solicitud.
-      - Un NIT no puede tener dos sedes en la misma direccion, ni dos con el mismo nombre de sede.
+      - Un NIT no puede tener dos sedes en la misma direccion.
     Si la solicitud ya existe y su NIT no cambia, conserva su numero; si es nueva o cambia
     de NIT, recibe el siguiente numero libre de ese NIT.
     """
@@ -265,9 +264,6 @@ def _validar_sede(sesion: Session, datos, actual: SolicitudRestaurante | None = 
         if _normalizar(otra.direccion) == direccion and otra.localidad == datos.localidad:
             raise ReglaDeNegocio(f"El NIT {datos.nit} ya tiene una sede en {otra.direccion}, {otra.localidad}: "
                                  f"{referencia(otra)}. Si fue rechazada, elimínala antes de registrarla de nuevo.")
-        if datos.nombre_sede and _normalizar(otra.nombre_sede) == _normalizar(datos.nombre_sede):
-            raise ReglaDeNegocio(f"Ya hay una sede llamada \"{otra.nombre_sede}\" con el NIT {datos.nit}: "
-                                 f"{referencia(otra)}. Usa otro nombre para esta sede.")
 
     if datos.matricula_mercantil:
         misma_matricula = sesion.scalar(select(SolicitudRestaurante).where(
@@ -312,10 +308,8 @@ def _formato_hora(hora) -> str:
 
 
 def _nombre_cocina(solicitud: SolicitudRestaurante) -> str:
-    """Nombre que vera el cliente. Desde la sede 2 (o si tiene nombre de sede) se agrega la sede
-    para distinguirlas: "Don Pollo" y "Don Pollo – Sede Chapinero"."""
-    if solicitud.nombre_sede:
-        return f"{solicitud.nombre_comercial} – {solicitud.nombre_sede}"[:150]
+    """Nombre que vera el cliente. Desde la sede 2 se agrega el numero para distinguirlas:
+    "Don Pollo" y "Don Pollo – Sede 2"."""
     if solicitud.numero_sede > 1:
         return f"{solicitud.nombre_comercial} – Sede {solicitud.numero_sede}"[:150]
     return solicitud.nombre_comercial

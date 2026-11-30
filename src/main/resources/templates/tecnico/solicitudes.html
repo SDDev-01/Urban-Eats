@@ -59,7 +59,7 @@
           <td><strong th:text="${s['nombre_comercial']}"></strong>
             <span th:if="${s['es_demo']}" class="sello-plato">Prueba</span><br>
             <span style="font-size:0.78rem;color:var(--texto-gris);"
-                  th:text="'Sede ' + ${s['numero_sede']} + (${s['nombre_sede'] != null} ? ' · ' + ${s['nombre_sede']} : '')">Sede 1</span></td>
+                  th:text="'Sede ' + ${s['numero_sede']}">Sede 1</span></td>
           <td th:text="${s['nit']} + '-' + ${s['digito_verificacion']}"></td>
           <td th:text="${s['localidad']}"></td>
           <td th:text="${s['tipo_establecimiento']}"></td>
