@@ -19,7 +19,6 @@
 .sol-campo .ayuda { font-size: 0.75rem; color: var(--texto-gris); margin-top: 0.2rem; }
 .sol-campo .error-campo { font-size: 0.78rem; color: var(--principal); margin-top: 0.2rem; }
 .sol-campo.con-error input, .sol-campo.con-error select { border-color: var(--principal); }
-.sol-mapa { height: 280px; border-radius: 10px; border: 1px solid var(--borde); margin-top: 0.5rem; z-index: 0; }
 .sol-doc { border: 1px dashed var(--borde); border-radius: 10px; padding: 0.9rem; margin-bottom: 0.8rem; }
 .sol-doc h4 { font-size: 0.92rem; margin-bottom: 0.6rem; }
 .sol-acciones { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }

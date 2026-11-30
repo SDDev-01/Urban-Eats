@@ -121,7 +121,8 @@ def actualizar(sesion: Session, codigo: int, datos: SolicitudActualizar, codigo_
         raise TransicionNoPermitida(f"La solicitud está \"{solicitud.estado}\" y ya no se puede modificar.")
     numero_sede = _validar_sede(sesion, datos, actual=solicitud)
 
-    for campo, valor in datos.model_dump(exclude={"enviar"}).items():
+    # exclude_unset: si no llega la ubicacion (el formulario ya no tiene mapa), se conserva la que habia.
+    for campo, valor in datos.model_dump(exclude={"enviar"}, exclude_unset=True).items():
         setattr(solicitud, campo, valor)
     solicitud.numero_sede = numero_sede
 

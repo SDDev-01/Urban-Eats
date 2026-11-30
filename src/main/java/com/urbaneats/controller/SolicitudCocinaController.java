@@ -69,10 +69,11 @@ public class SolicitudCocinaController {
             "Casera", "Saludable / balanceada", "Casera colombiana", "Parrilla", "Asiática",
             "Pizzas y pastas", "Comida rápida", "Panadería y cafetería");
 
+    // Sin latitud/longitud: el registro ya no tiene mapa, solo la direccion exacta.
     private static final List<String> CAMPOS_SOLICITUD = List.of(
             "nombre_comercial", "razon_social", "tipo_persona", "nit", "digito_verificacion", "matricula_mercantil",
-            "tipo_establecimiento", "categoria", "telefono", "correo", "direccion", "localidad", "latitud",
-            "longitud", "hora_apertura", "hora_cierre");
+            "tipo_establecimiento", "categoria", "telefono", "correo", "direccion", "localidad",
+            "hora_apertura", "hora_cierre");
 
     private final ServicioPythonCliente python;
     private final SesionHelper sesionHelper;
