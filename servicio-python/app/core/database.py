@@ -23,10 +23,20 @@ def obtener_sesion():
         sesion.close()
 
 
-# Columnas agregadas despues de crear las tablas. create_all() no modifica tablas que
-# ya existen, asi que se agregan aqui (MariaDB acepta ADD COLUMN IF NOT EXISTS).
+# Cambios de esquema despues de crear las tablas. create_all() no modifica tablas que
+# ya existen, asi que se aplican aqui. Todos usan IF [NOT] EXISTS (MariaDB 10.4+), asi
+# que se pueden ejecutar en cada arranque sin cambiar nada si ya estan hechos.
 COLUMNAS_NUEVAS = [
     "ALTER TABLE ruta_envio ADD COLUMN IF NOT EXISTS PasosJson TEXT NULL",
+    # Varias sedes por NIT: el numero de sede lo asigna el sistema (Sede 1, 2, 3...).
+    # Las solicitudes que ya existian quedan como Sede 1 (antes el NIT era unico).
+    "ALTER TABLE solicitud_restaurante ADD COLUMN IF NOT EXISTS NumeroSede INT NOT NULL DEFAULT 1 AFTER DigitoVerificacion",
+    # Limpieza: una version de prueba de esta funcion creo NombreSede, que ya no se usa.
+    "ALTER TABLE solicitud_restaurante DROP COLUMN IF EXISTS NombreSede",
+    # Primero el indice nuevo (NIT + sede) y despues se quita el que exigia un NIT unico,
+    # para que la tabla nunca quede sin control de duplicados.
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_solicitud_nit_sede ON solicitud_restaurante (Nit, NumeroSede)",
+    "DROP INDEX IF EXISTS Nit ON solicitud_restaurante",
 ]
 
 

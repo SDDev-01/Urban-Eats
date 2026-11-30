@@ -31,6 +31,12 @@ class SolicitudBase(BaseModel):
     hora_apertura: time
     hora_cierre: time
 
+    @field_validator("matricula_mercantil")
+    @classmethod
+    def vacio_es_nulo(cls, valor: str | None) -> str | None:
+        valor = " ".join((valor or "").split())
+        return valor or None
+
     @field_validator("telefono")
     @classmethod
     def telefono_valido(cls, valor: str) -> str:
@@ -131,6 +137,7 @@ class SolicitudRespuesta(BaseModel):
     tipo_persona: str
     nit: str
     digito_verificacion: str
+    numero_sede: int = 1  # lo asigna el sistema
     matricula_mercantil: str | None
     tipo_establecimiento: str
     categoria: str
@@ -152,9 +159,27 @@ class SolicitudRespuesta(BaseModel):
     fecha_actualizacion: datetime | None
 
 
+class SedeResumen(BaseModel):
+    """Otra sede de la misma empresa (mismo NIT), para que el tecnico las compare."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    codigo_solicitud: int
+    numero_sede: int
+    nombre_comercial: str
+    matricula_mercantil: str | None
+    direccion: str
+    localidad: str
+    estado: str
+    codigo_restaurante: int | None
+
+
 class SolicitudDetalle(SolicitudRespuesta):
     documentos: list[DocumentoRespuesta] = []
     historial: list[HistorialRespuesta] = []
+    otras_sedes: list[SedeResumen] = []
+    # Aviso para el tecnico si otra sede del mismo NIT esta en la misma localidad.
+    aviso_sedes: str | None = None
 
 
 class PaginaSolicitudes(BaseModel):

@@ -7,7 +7,6 @@
   <meta name="csrf-token" th:content="${_csrf.token}">
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="/css/solicitud.css">
 </head>
 <body>
@@ -50,7 +49,11 @@
           <label for="nit">NIT (sin dígito de verificación) *</label>
           <input id="nit" name="nit" required inputmode="numeric" autocomplete="off" data-solo-numeros="15"
                  th:value="${datos['nit']}" placeholder="900123456">
-          <div class="ayuda">Solo números, sin el dígito de verificación. Si lo pegas con puntos, se quitan solos.</div>
+          <div class="ayuda">Solo números, sin el dígito de verificación. Si lo pegas con puntos, se quitan solos.
+            <span th:if="${codigoEdicion == null or datos['numero_sede'] == null}">¿Varias sedes? Registra una solicitud
+              por sede con el mismo NIT: Urban Eats las numera solo (Sede 1, 2, 3…).</span>
+            <span th:if="${codigoEdicion != null and datos['numero_sede'] != null}"
+                  th:text="'Esta solicitud es la sede ' + ${datos['numero_sede']} + ' de tu NIT (número automático).'"></span></div>
         </div>
         <div class="sol-campo" th:classappend="${erroresCampos['solicitud'] != null} ? 'con-error'">
           <label for="digito_verificacion">Dígito de verificación (DV) *</label>
@@ -59,10 +62,11 @@
           <div class="ayuda">El número después del guion en el RUT. Se verifica con el algoritmo de la DIAN.</div>
         </div>
         <div class="sol-campo">
-          <label for="matricula_mercantil">Matrícula mercantil</label>
+          <label for="matricula_mercantil">Matrícula mercantil de esta sede</label>
           <input id="matricula_mercantil" name="matricula_mercantil" inputmode="numeric"
                  autocomplete="off" data-solo-numeros="30" th:value="${datos['matricula_mercantil']}" placeholder="01234567">
-          <div class="ayuda">Solo números. Obligatoria para persona jurídica.</div>
+          <div class="ayuda">Solo números. Obligatoria para persona jurídica. Cada sede (establecimiento) tiene
+            su propia matrícula en el certificado de Cámara de Comercio.</div>
         </div>
         <div class="sol-campo">
           <label for="tipo_establecimiento">Tipo de establecimiento *</label>
@@ -100,6 +104,7 @@
           <label for="direccion">Dirección *</label>
           <input id="direccion" name="direccion" required minlength="5" maxlength="200"
                  th:value="${datos['direccion']}" placeholder="Cl. 53 # 27-20">
+          <div class="ayuda">Escribe la dirección exacta, como aparece en la Cámara de Comercio.</div>
         </div>
         <div class="sol-campo" th:classappend="${erroresCampos['localidad'] != null} ? 'con-error'">
           <label for="localidad">Localidad de Bogotá *</label>
@@ -119,13 +124,6 @@
           <div class="ayuda">Si cierra de madrugada (ej. 05:00), se entiende que es al día siguiente.</div>
         </div>
       </div>
-      <div class="sol-campo" style="margin-top:0.9rem;">
-        <label>Ubica tu cocina en el mapa (clic para poner el punto)</label>
-        <div id="mapa-cocina" class="sol-mapa"></div>
-        <input type="hidden" id="latitud" name="latitud" th:value="${datos['latitud']}">
-        <input type="hidden" id="longitud" name="longitud" th:value="${datos['longitud']}">
-        <div class="ayuda" id="texto-coordenadas">Sin ubicación: sin ella no se puede calcular la ruta de los domicilios.</div>
-      </div>
     </div>
 
     <!-- ===== 3. Documentos (solo al crear; luego se agregan en el detalle) ===== -->
@@ -144,30 +142,33 @@
         <div class="sol-grid">
           <div class="sol-campo">
             <label>Número o código</label>
-            <input th:name="'doc_numero_' + ${i.index}" maxlength="50" autocomplete="off">
+            <input th:name="'doc_numero_' + ${i.index}" maxlength="50" autocomplete="off"
+                   th:value="${datos['doc_numero_' + i.index]}">
           </div>
           <div class="sol-campo" th:if="${tipo == 'Certificado manipulacion' or tipo == 'Certificado medico'}">
             <label>Nombre del manipulador *</label>
-            <input th:name="'doc_titular_' + ${i.index}" maxlength="150">
+            <input th:name="'doc_titular_' + ${i.index}" maxlength="150" th:value="${datos['doc_titular_' + i.index]}">
           </div>
           <div class="sol-campo" th:if="${tipo == 'Concepto sanitario'}">
             <label>Resultado</label>
             <select th:name="'doc_resultado_' + ${i.index}">
               <option value="Favorable">Favorable</option>
-              <option value="Favorable con requerimientos">Favorable con requerimientos</option>
-              <option value="Desfavorable">Desfavorable</option>
+              <option value="Favorable con requerimientos"
+                      th:selected="${datos['doc_resultado_' + i.index] == 'Favorable con requerimientos'}">Favorable con requerimientos</option>
+              <option value="Desfavorable" th:selected="${datos['doc_resultado_' + i.index] == 'Desfavorable'}">Desfavorable</option>
             </select>
           </div>
           <div class="sol-campo" th:if="${tipo == 'Certificado manipulacion'}">
             <label>Horas del curso *</label>
             <input th:name="'doc_horas_' + ${i.index}" inputmode="numeric" autocomplete="off"
-                   data-solo-numeros="3" placeholder="Mínimo 10">
+                   data-solo-numeros="3" placeholder="Mínimo 10" th:value="${datos['doc_horas_' + i.index]}">
           </div>
           <div class="sol-campo">
             <label>Fecha de expedición *</label>
             <div class="campo-fecha">
               <input type="text" th:name="'doc_expedicion_' + ${i.index}" data-fecha="expedicion"
-                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off"
+                     th:value="${datos['doc_expedicion_' + i.index]}">
               <button type="button" class="btn-calendario" title="Elegir en el calendario"
                       aria-label="Elegir la fecha de expedición en el calendario"><i class="fas fa-calendar-days"></i></button>
               <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">
@@ -177,7 +178,8 @@
             <label>Fecha de vencimiento</label>
             <div class="campo-fecha">
               <input type="text" th:name="'doc_vencimiento_' + ${i.index}" data-fecha="vencimiento"
-                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off"
+                     th:value="${datos['doc_vencimiento_' + i.index]}">
               <button type="button" class="btn-calendario" title="Elegir en el calendario"
                       aria-label="Elegir la fecha de vencimiento en el calendario"><i class="fas fa-calendar-days"></i></button>
               <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">
@@ -185,7 +187,15 @@
           </div>
           <div class="sol-campo">
             <label>Archivo PDF *</label>
-            <input type="file" accept="application/pdf" th:name="'doc_archivo_' + ${i.index}">
+            <input type="file" accept="application/pdf" th:name="'doc_archivo_' + ${i.index}"
+                   th:attr="data-guardado=${pdfsGuardados != null ? pdfsGuardados.get(i.index) : null}">
+            <!-- PDF conservado de un intento con errores: no hay que adjuntarlo otra vez. -->
+            <div class="ayuda archivo-guardado" th:if="${pdfsGuardados != null and pdfsGuardados.get(i.index) != null}">
+              <i class="fas fa-paperclip"></i> <strong th:text="${pdfsGuardados.get(i.index)}">archivo.pdf</strong>
+              ya está adjunto y se conserva. Si eliges otro archivo, se reemplaza.
+              <label style="display:inline-flex;gap:0.3rem;align-items:center;margin-left:0.4rem;">
+                <input type="checkbox" th:name="'doc_quitar_' + ${i.index}"> Quitarlo</label>
+            </div>
           </div>
         </div>
       </div>
@@ -194,7 +204,8 @@
     <!-- ===== Autorizacion y envio ===== -->
     <div class="sol-card">
       <label th:if="${codigoEdicion == null}" style="display:flex;gap:0.6rem;font-size:0.9rem;align-items:flex-start;">
-        <input type="checkbox" name="autoriza_datos" required style="margin-top:0.25rem;">
+        <input type="checkbox" name="autoriza_datos" required style="margin-top:0.25rem;"
+               th:checked="${datos['autoriza_datos'] == true}">
         <span>Autorizo a Urban Eats a tratar mis datos personales y los de mi negocio para verificar la vinculación,
           según la Ley 1581 de 2012 de protección de datos personales. *</span>
       </label>
@@ -215,8 +226,5 @@
 <div id="toast-container"></div>
 <script src="/js/app.js"></script>
 <script src="/js/solicitud-cocina.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="/js/selector-mapa.js"></script>
-<script>iniciarSelectorMapa('mapa-cocina', 'latitud', 'longitud', 'texto-coordenadas');</script>
 </body>
 </html>

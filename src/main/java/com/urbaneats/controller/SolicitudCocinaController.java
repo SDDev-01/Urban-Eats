@@ -31,6 +31,7 @@ import com.urbaneats.security.SesionHelper;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 /**
  * Vinculacion de una cocina (lado del solicitante).
@@ -68,10 +69,11 @@ public class SolicitudCocinaController {
             "Casera", "Saludable / balanceada", "Casera colombiana", "Parrilla", "Asiática",
             "Pizzas y pastas", "Comida rápida", "Panadería y cafetería");
 
+    // Sin latitud/longitud: el registro ya no tiene mapa, solo la direccion exacta.
     private static final List<String> CAMPOS_SOLICITUD = List.of(
             "nombre_comercial", "razon_social", "tipo_persona", "nit", "digito_verificacion", "matricula_mercantil",
-            "tipo_establecimiento", "categoria", "telefono", "correo", "direccion", "localidad", "latitud",
-            "longitud", "hora_apertura", "hora_cierre");
+            "tipo_establecimiento", "categoria", "telefono", "correo", "direccion", "localidad",
+            "hora_apertura", "hora_cierre");
 
     private final ServicioPythonCliente python;
     private final SesionHelper sesionHelper;
@@ -88,10 +90,13 @@ public class SolicitudCocinaController {
     }
 
     @GetMapping("/restaurante/solicitud/nueva")
-    public String nueva(Model model) {
+    public String nueva(Model model, HttpSession session) {
         if (!model.containsAttribute("datos")) {
+            // Formulario nuevo (no es la vuelta de un error): no se arrastran PDFs de antes.
+            DocumentosPendientes.limpiar(session);
             model.addAttribute("datos", Map.of());
         }
+        model.addAttribute("pdfsGuardados", DocumentosPendientes.de(session).nombres());
         prepararFormulario(model, null);
         return "solicitudCocina";
     }
@@ -104,12 +109,29 @@ public class SolicitudCocinaController {
      * Si algun documento no se guarda, queda en borrador y el usuario la envia desde el detalle.
      */
     @PostMapping("/restaurante/solicitud")
-    public String crear(MultipartHttpServletRequest request, RedirectAttributes redirect) {
+    public String crear(MultipartHttpServletRequest request, HttpSession session, RedirectAttributes redirect) {
         CustomUserDetails usuario = SesionHelper.usuarioActual();
         Map<String, Object> datos = leerCampos(request);
         datos.put("codigo_usuario", usuario.getCodigoUsuario());
         datos.put("autoriza_datos", "on".equals(request.getParameter("autoriza_datos")));
         boolean enviar = !"borrador".equals(request.getParameter("accion"));
+
+        // El PDF de cada documento: el que se acaba de adjuntar o, si no, el que se conservo
+        // de un intento anterior con errores (el usuario no tiene que adjuntarlo otra vez).
+        DocumentosPendientes pendientes = DocumentosPendientes.de(session);
+        Map<Integer, MultipartFile> archivos = new LinkedHashMap<>();
+        for (int i = 0; i < TIPOS_DOCUMENTO.size(); i++) {
+            if ("on".equals(request.getParameter("doc_quitar_" + i))) {
+                pendientes.quitar(i);
+            }
+            MultipartFile nuevo = request.getFile("doc_archivo_" + i);
+            if (nuevo != null && !nuevo.isEmpty()) {
+                archivos.put(i, nuevo);
+            } else {
+                int indice = i;
+                pendientes.archivo(indice).ifPresent(guardado -> archivos.put(indice, guardado));
+            }
+        }
 
         // 1) Los documentos se revisan antes de crear nada.
         boolean juridica = "Juridica".equals(datos.get("tipo_persona"));
@@ -117,21 +139,21 @@ public class SolicitudCocinaController {
         List<String> errores = new ArrayList<>();
         for (int i = 0; i < TIPOS_DOCUMENTO.size(); i++) {
             String tipo = TIPOS_DOCUMENTO.get(i);
-            if (!documentoDiligenciado(request, i)) {
+            if (!documentoDiligenciado(request, i, archivos.get(i))) {
                 if (enviar && esObligatorio(tipo, juridica)) {
                     errores.add(nombreDocumento(tipo) + ": falta adjuntarlo.");
                 }
                 continue;
             }
-            for (String problema : revisarDocumento(request, i, tipo, enviar)) {
+            for (String problema : revisarDocumento(request, i, tipo, enviar, archivos.get(i))) {
                 errores.add(nombreDocumento(tipo) + ": " + problema);
             }
             adjuntos.add(i);
         }
         if (!errores.isEmpty()) {
+            conservarFormulario(request, datos, archivos, pendientes, redirect);
             redirect.addFlashAttribute("error", "La solicitud no se envió. " + String.join(" ", errores)
-                    + " Corrige eso y vuelve a adjuntar los PDF.");
-            redirect.addFlashAttribute("datos", datos);
+                    + " Lo que ya escribiste y los PDF válidos que adjuntaste se conservan.");
             return "redirect:/restaurante/solicitud/nueva";
         }
 
@@ -141,21 +163,21 @@ public class SolicitudCocinaController {
         try {
             codigo = entero(python.crearSolicitud(datos).get("codigo_solicitud"));
         } catch (ServicioPythonException e) {
+            conservarFormulario(request, datos, archivos, pendientes, redirect);
             redirect.addFlashAttribute("error", e.getMessage());
             redirect.addFlashAttribute("erroresCampos", e.getCampos());
-            redirect.addFlashAttribute("datos", datos);
             return "redirect:/restaurante/solicitud/nueva";
         }
         StringBuilder avisos = new StringBuilder();
         for (int i : adjuntos) {
             try {
-                python.agregarDocumento(codigo, camposDocumento(request, i, TIPOS_DOCUMENTO.get(i)),
-                        request.getFile("doc_archivo_" + i));
+                python.agregarDocumento(codigo, camposDocumento(request, i, TIPOS_DOCUMENTO.get(i)), archivos.get(i));
             } catch (ServicioPythonException e) {
                 avisos.append(nombreDocumento(TIPOS_DOCUMENTO.get(i))).append(": ")
                       .append(e.getMensajeCompleto()).append(" ");
             }
         }
+        DocumentosPendientes.limpiar(session); // la solicitud ya existe: los temporales sobran
 
         // 3) Solo con todo guardado pasa a "Enviada" y le aparece al tecnico.
         if (!enviar) {
@@ -265,6 +287,12 @@ public class SolicitudCocinaController {
     /** Agregar un documento a una solicitud existente (por ejemplo, tras "Requiere ajustes"). */
     @PostMapping("/restaurante/solicitud/{id}/documentos")
     public String agregarDocumento(@PathVariable int id, MultipartHttpServletRequest request, RedirectAttributes redirect) {
+        // Si algo falla, lo escrito vuelve al formulario para no tener que llenarlo de nuevo.
+        Map<String, String> escrito = new LinkedHashMap<>();
+        for (String campo : List.of("tipo_documento", "numero_documento", "titular", "resultado",
+                                    "horas_capacitacion", "fecha_expedicion", "fecha_vencimiento")) {
+            escrito.put(campo, request.getParameter(campo));
+        }
         try {
             solicitudPropia(id);
             String tipo = request.getParameter("tipo_documento");
@@ -275,7 +303,9 @@ public class SolicitudCocinaController {
                 problemas.addAll(revisarArchivo(archivo));
             }
             if (!problemas.isEmpty()) {
-                redirect.addFlashAttribute("error", nombreDocumento(tipo) + ": " + String.join(" ", problemas));
+                redirect.addFlashAttribute("error", nombreDocumento(tipo) + ": " + String.join(" ", problemas)
+                        + " Corrígelo y vuelve a elegir el PDF.");
+                redirect.addFlashAttribute("documentoForm", escrito);
                 return "redirect:/restaurante/solicitud/" + id;
             }
             Map<String, String> campos = new LinkedHashMap<>();
@@ -290,6 +320,7 @@ public class SolicitudCocinaController {
             redirect.addFlashAttribute("exito", "Documento agregado.");
         } catch (ServicioPythonException e) {
             redirect.addFlashAttribute("error", e.getMensajeCompleto());
+            redirect.addFlashAttribute("documentoForm", escrito);
         }
         return "redirect:/restaurante/solicitud/" + id;
     }
@@ -412,11 +443,40 @@ public class SolicitudCocinaController {
         return problemas;
     }
 
+    /** Campos de texto de los documentos que se devuelven al formulario si hay un error. */
+    private static final List<String> CAMPOS_DOCUMENTO = List.of(
+            "doc_numero_", "doc_titular_", "doc_resultado_", "doc_horas_", "doc_expedicion_", "doc_vencimiento_");
+
+    /**
+     * El formulario vuelve con errores: se devuelve todo lo escrito (datos del negocio y de cada
+     * documento) y se conservan los PDF validos, porque el navegador no puede volver a llenarlos.
+     */
+    private void conservarFormulario(HttpServletRequest request, Map<String, Object> datos,
+                                     Map<Integer, MultipartFile> archivos, DocumentosPendientes pendientes,
+                                     RedirectAttributes redirect) {
+        Map<String, Object> formulario = new LinkedHashMap<>(datos);
+        for (int i = 0; i < TIPOS_DOCUMENTO.size(); i++) {
+            for (String campo : CAMPOS_DOCUMENTO) {
+                String valor = request.getParameter(campo + i);
+                if (!vacio(valor)) {
+                    formulario.put(campo + i, valor.trim());
+                }
+            }
+            MultipartFile archivo = archivos.get(i);
+            if (archivo != null && revisarArchivo(archivo).isEmpty()) {
+                pendientes.guardar(i, archivo);
+            } else {
+                pendientes.quitar(i); // un archivo que no es PDF o pesa demasiado no se conserva
+            }
+        }
+        redirect.addFlashAttribute("datos", formulario);
+    }
+
     /** Un documento del formulario de creacion. Al enviar, debe ir con su PDF. */
-    private List<String> revisarDocumento(MultipartHttpServletRequest request, int i, String tipo, boolean enviar) {
+    private List<String> revisarDocumento(MultipartHttpServletRequest request, int i, String tipo, boolean enviar,
+                                          MultipartFile archivo) {
         List<String> problemas = revisarFechas(request.getParameter("doc_expedicion_" + i),
                 request.getParameter("doc_vencimiento_" + i), tipo, enviar);
-        MultipartFile archivo = request.getFile("doc_archivo_" + i);
         boolean conArchivo = archivo != null && !archivo.isEmpty();
         if (conArchivo) {
             problemas.addAll(revisarArchivo(archivo));
@@ -449,14 +509,13 @@ public class SolicitudCocinaController {
         return problemas;
     }
 
-    /** True si el usuario escribio algo o adjunto un archivo en ese documento. */
-    private static boolean documentoDiligenciado(MultipartHttpServletRequest request, int i) {
+    /** True si el usuario escribio algo o tiene un archivo (nuevo o conservado) en ese documento. */
+    private static boolean documentoDiligenciado(MultipartHttpServletRequest request, int i, MultipartFile archivo) {
         for (String campo : List.of("doc_numero_", "doc_titular_", "doc_horas_", "doc_expedicion_", "doc_vencimiento_")) {
             if (!vacio(request.getParameter(campo + i))) {
                 return true;
             }
         }
-        MultipartFile archivo = request.getFile("doc_archivo_" + i);
         return archivo != null && !archivo.isEmpty();
     }
 

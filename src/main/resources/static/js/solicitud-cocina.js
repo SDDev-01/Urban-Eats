@@ -209,9 +209,17 @@
 
   // ---------- Archivos y documentos ----------
 
+  /** True si el servidor conserva un PDF de este documento (de un intento anterior) y no se pidio quitarlo. */
+  function tieneGuardado(campo) {
+    if (!campo.getAttribute('data-guardado')) return false;
+    var caja = campo.closest('.sol-campo');
+    var quitar = caja && $('input[type="checkbox"][name^="doc_quitar_"]', caja);
+    return !(quitar && quitar.checked);
+  }
+
   function revisarArchivo(campo, obligatorio) {
     var archivo = campo.files && campo.files[0];
-    if (!archivo) return marcar(campo, obligatorio ? 'Adjunta el PDF del documento.' : '');
+    if (!archivo) return marcar(campo, obligatorio && !tieneGuardado(campo) ? 'Adjunta el PDF del documento.' : '');
     if (!/\.pdf$/i.test(archivo.name) && archivo.type !== 'application/pdf') return marcar(campo, 'El archivo debe ser PDF.');
     if (archivo.size > MAX_PDF) return marcar(campo, 'El PDF pesa más de 5 MB.');
     return marcar(campo, '');
@@ -219,8 +227,8 @@
 
   function documentoLleno(caja) {
     return $$('input', caja).some(function (c) {
-      if (c.classList.contains('fecha-nativa')) return false;
-      return c.type === 'file' ? c.files.length > 0 : c.value.trim() !== '';
+      if (c.classList.contains('fecha-nativa') || c.type === 'checkbox') return false;
+      return c.type === 'file' ? c.files.length > 0 || tieneGuardado(c) : c.value.trim() !== '';
     });
   }
 

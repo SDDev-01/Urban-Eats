@@ -28,7 +28,8 @@
         <tr th:each="s : ${pagina['resultados']}">
           <td th:text="${s['codigo_solicitud']}">1</td>
           <td><strong th:text="${s['nombre_comercial']}">Cocina</strong><br>
-            <span style="font-size:0.78rem;color:var(--texto-gris);" th:text="'NIT ' + ${s['nit']} + '-' + ${s['digito_verificacion']}"></span></td>
+            <span style="font-size:0.78rem;color:var(--texto-gris);" th:text="'NIT ' + ${s['nit']} + '-' + ${s['digito_verificacion']}
+                  + ' · Sede ' + ${s['numero_sede']}"></span></td>
           <td th:text="${s['localidad']}">Localidad</td>
           <td><span class="sol-estado" th:classappend="${s['estado']}" th:text="${s['estado']}">Estado</span></td>
           <td th:text="${s['observaciones']} ?: '—'">—</td>

@@ -8,6 +8,7 @@ Regla de realismo: no se aprueba ninguna cocina sin sus documentos vigentes
 (RUT, Camara de Comercio reciente, concepto sanitario favorable, manipuladores
 con curso de 10 horas o mas y certificado medico) - Resolucion 2674 de 2013.
 """
+import unicodedata
 from datetime import date, timedelta
 
 from sqlalchemy import func, or_, select, text
@@ -47,19 +48,24 @@ ORDENES = {
 # ============================== CRUD ==============================
 
 def crear(sesion: Session, datos: SolicitudCrear, es_demo: bool = False) -> SolicitudRestaurante:
-    """Create: registra una solicitud nueva (Enviada o Borrador)."""
-    if _existe_nit(sesion, datos.nit):
-        raise ReglaDeNegocio(f"Ya existe una solicitud con el NIT {datos.nit}.")
+    """Create: registra una solicitud nueva (Enviada o Borrador).
+
+    Cada solicitud es una sede. Si el NIT ya tiene sedes, la nueva recibe el siguiente
+    numero (Sede 2, 3...). El numero lo pone el sistema, no el usuario.
+    """
+    numero_sede = _validar_sede(sesion, datos)
 
     campos = datos.model_dump(exclude={"enviar"})
-    solicitud = SolicitudRestaurante(**campos, estado=m.ENVIADA if datos.enviar else m.BORRADOR, es_demo=es_demo)
+    solicitud = SolicitudRestaurante(**campos, numero_sede=numero_sede,
+                                     estado=m.ENVIADA if datos.enviar else m.BORRADOR, es_demo=es_demo)
     sesion.add(solicitud)
     try:
-        sesion.flush()  # aqui la base asigna el codigo; si el NIT esta repetido falla
+        sesion.flush()  # aqui la base asigna el codigo; el indice (NIT, sede) evita sedes repetidas
     except IntegrityError:
         sesion.rollback()
-        raise ReglaDeNegocio(f"Ya existe una solicitud con el NIT {datos.nit}.")
-    _registrar_historial(sesion, solicitud, None, solicitud.estado, datos.codigo_usuario, "Solicitud creada")
+        raise ReglaDeNegocio(f"Otra sede del NIT {datos.nit} se registró al mismo tiempo. Intenta de nuevo.")
+    comentario = "Solicitud creada" if numero_sede == 1 else f"Solicitud creada (sede {numero_sede} del NIT {datos.nit})"
+    _registrar_historial(sesion, solicitud, None, solicitud.estado, datos.codigo_usuario, comentario)
     sesion.commit()
     return solicitud
 
@@ -113,11 +119,12 @@ def actualizar(sesion: Session, codigo: int, datos: SolicitudActualizar, codigo_
         raise ReglaDeNegocio("Solo quien hizo la solicitud puede modificarla.")
     if solicitud.estado not in EDITABLES:
         raise TransicionNoPermitida(f"La solicitud está \"{solicitud.estado}\" y ya no se puede modificar.")
-    if datos.nit != solicitud.nit and _existe_nit(sesion, datos.nit):
-        raise ReglaDeNegocio(f"Ya existe una solicitud con el NIT {datos.nit}.")
+    numero_sede = _validar_sede(sesion, datos, actual=solicitud)
 
-    for campo, valor in datos.model_dump(exclude={"enviar"}).items():
+    # exclude_unset: si no llega la ubicacion (el formulario ya no tiene mapa), se conserva la que habia.
+    for campo, valor in datos.model_dump(exclude={"enviar"}, exclude_unset=True).items():
         setattr(solicitud, campo, valor)
+    solicitud.numero_sede = numero_sede
 
     anterior = solicitud.estado
     if datos.enviar:
@@ -226,8 +233,67 @@ def evaluar_cumplimiento(solicitud: SolicitudRestaurante, hoy: date | None = Non
 
 # ============================== AUXILIARES ==============================
 
-def _existe_nit(sesion: Session, nit: str) -> bool:
-    return sesion.scalar(select(func.count()).where(SolicitudRestaurante.nit == nit)) > 0
+def _normalizar(texto: str | None) -> str:
+    """Para comparar: sin tildes, mayusculas, espacios ni puntuacion ("S.A.S." == "sas")."""
+    sin_tildes = unicodedata.normalize("NFD", texto or "").encode("ascii", "ignore").decode()
+    return "".join(c for c in sin_tildes.lower() if c.isalnum())
+
+
+def _validar_sede(sesion: Session, datos, actual: SolicitudRestaurante | None = None) -> int:
+    """Revisa que la sede nueva (o corregida) no repita a otra y devuelve su numero de sede.
+
+    Reglas (una empresa = un NIT, cada sede = un establecimiento de comercio):
+      - Las sedes de un mismo NIT deben tener la misma razon social.
+      - Cada sede tiene su propia matricula mercantil: no se repite en ninguna solicitud.
+      - Un NIT no puede tener dos sedes en la misma direccion.
+    Si la solicitud ya existe y su NIT no cambia, conserva su numero; si es nueva o cambia
+    de NIT, recibe el siguiente numero libre de ese NIT.
+    """
+    codigo_actual = actual.codigo_solicitud if actual else None
+    hermanas = [s for s in sesion.scalars(select(SolicitudRestaurante).where(SolicitudRestaurante.nit == datos.nit))
+                if s.codigo_solicitud != codigo_actual]
+
+    if hermanas and _normalizar(hermanas[0].razon_social) != _normalizar(datos.razon_social):
+        raise ReglaDeNegocio(f"El NIT {datos.nit} ya está registrado a nombre de \"{hermanas[0].razon_social}\". "
+                             "Las sedes de una misma empresa deben usar la misma razón social del RUT.")
+
+    def referencia(otra: SolicitudRestaurante) -> str:
+        return f"la solicitud #{otra.codigo_solicitud} (sede {otra.numero_sede}, estado {otra.estado})"
+
+    direccion = _normalizar(datos.direccion)
+    for otra in hermanas:
+        if _normalizar(otra.direccion) == direccion and otra.localidad == datos.localidad:
+            raise ReglaDeNegocio(f"El NIT {datos.nit} ya tiene una sede en {otra.direccion}, {otra.localidad}: "
+                                 f"{referencia(otra)}. Si fue rechazada, elimínala antes de registrarla de nuevo.")
+
+    if datos.matricula_mercantil:
+        misma_matricula = sesion.scalar(select(SolicitudRestaurante).where(
+            SolicitudRestaurante.matricula_mercantil == datos.matricula_mercantil,
+            SolicitudRestaurante.codigo_solicitud != (codigo_actual or 0)).limit(1))
+        if misma_matricula:
+            raise ReglaDeNegocio(f"La matrícula mercantil {datos.matricula_mercantil} ya está en "
+                                 f"{referencia(misma_matricula)}. Cada sede tiene su propia matrícula "
+                                 "(aparece en el certificado de Cámara de Comercio del establecimiento).")
+
+    if actual is not None and actual.nit == datos.nit:
+        return actual.numero_sede
+    return max((s.numero_sede for s in hermanas), default=0) + 1
+
+
+def otras_sedes(sesion: Session, solicitud: SolicitudRestaurante) -> tuple[list[SolicitudRestaurante], str | None]:
+    """Las demas sedes del mismo NIT y, si alguna esta en la misma localidad, un aviso para el tecnico."""
+    sedes = list(sesion.scalars(
+        select(SolicitudRestaurante)
+        .where(SolicitudRestaurante.nit == solicitud.nit,
+               SolicitudRestaurante.codigo_solicitud != solicitud.codigo_solicitud)
+        .order_by(SolicitudRestaurante.numero_sede)))
+    misma_localidad = [s for s in sedes if s.localidad == solicitud.localidad]
+    aviso = None
+    if misma_localidad:
+        numeros = ", ".join(str(s.numero_sede) for s in misma_localidad)
+        aviso = (f"Esta empresa ya tiene otra sede en {solicitud.localidad} (sede {numeros}). "
+                 "Confirma que la dirección y la matrícula mercantil sean distintas antes de aprobar.")
+    return sedes, aviso
 
 
 def _registrar_historial(sesion, solicitud, anterior, nuevo, codigo_usuario, comentario):
@@ -240,6 +306,14 @@ def _formato_hora(hora) -> str:
     sufijo = "a. m." if hora.hour < 12 else "p. m."
     hora12 = hora.hour % 12 or 12
     return f"{hora12}:{hora.minute:02d} {sufijo}"
+
+
+def _nombre_cocina(solicitud: SolicitudRestaurante) -> str:
+    """Nombre que vera el cliente. Desde la sede 2 se agrega el numero para distinguirlas:
+    "Don Pollo" y "Don Pollo – Sede 2"."""
+    if solicitud.numero_sede > 1:
+        return f"{solicitud.nombre_comercial} – Sede {solicitud.numero_sede}"[:150]
+    return solicitud.nombre_comercial
 
 
 def _crear_cocina(sesion: Session, solicitud: SolicitudRestaurante) -> int:
@@ -263,7 +337,7 @@ def _crear_cocina(sesion: Session, solicitud: SolicitudRestaurante) -> int:
                                  HoraApertura, HoraCierre, Categoria, AceptaPedidos, Activo)
         VALUES (:ciudad, :gerente, :nombre, :direccion, :horario, :lat, :lng, :abre, :cierra, :categoria, 1, 1)
     """), {
-        "ciudad": CODIGO_CIUDAD_BOGOTA, "gerente": codigo_gerente, "nombre": solicitud.nombre_comercial,
+        "ciudad": CODIGO_CIUDAD_BOGOTA, "gerente": codigo_gerente, "nombre": _nombre_cocina(solicitud),
         "direccion": f"{solicitud.direccion}, {solicitud.localidad}", "horario": horario,
         "lat": solicitud.latitud, "lng": solicitud.longitud, "abre": solicitud.hora_apertura,
         "cierra": solicitud.hora_cierre, "categoria": solicitud.categoria,
