@@ -158,18 +158,23 @@
       <h4 style="font-size:0.92rem;margin-bottom:0.5rem;">Agregar documento</h4>
       <div class="sol-grid">
         <div class="sol-campo"><label>Tipo</label>
-          <select name="tipo_documento"><option th:each="t : ${tiposDocumento}" th:value="${t}" th:text="${t}"></option></select></div>
-        <div class="sol-campo"><label>Número o código</label><input name="numero_documento" maxlength="50" autocomplete="off"></div>
-        <div class="sol-campo"><label>Titular (manipulador)</label><input name="titular" maxlength="150"></div>
+          <select name="tipo_documento"><option th:each="t : ${tiposDocumento}" th:value="${t}" th:text="${t}"
+                  th:selected="${documentoForm != null and documentoForm['tipo_documento'] == t}"></option></select></div>
+        <div class="sol-campo"><label>Número o código</label><input name="numero_documento" maxlength="50" autocomplete="off"
+               th:value="${documentoForm != null} ? ${documentoForm['numero_documento']}"></div>
+        <div class="sol-campo"><label>Titular (manipulador)</label><input name="titular" maxlength="150" th:value="${documentoForm != null} ? ${documentoForm['titular']}"></div>
         <div class="sol-campo"><label>Resultado (concepto)</label>
-          <select name="resultado"><option value="">—</option><option>Favorable</option>
-            <option>Favorable con requerimientos</option><option>Desfavorable</option></select></div>
+          <select name="resultado"><option value="">—</option>
+            <option th:each="r : ${ {'Favorable', 'Favorable con requerimientos', 'Desfavorable'} }" th:value="${r}" th:text="${r}"
+                    th:selected="${documentoForm != null and documentoForm['resultado'] == r}"></option></select></div>
         <div class="sol-campo"><label>Horas (curso)</label>
-          <input name="horas_capacitacion" inputmode="numeric" autocomplete="off" data-solo-numeros="3"></div>
+          <input name="horas_capacitacion" inputmode="numeric" autocomplete="off" data-solo-numeros="3"
+                 th:value="${documentoForm != null} ? ${documentoForm['horas_capacitacion']}"></div>
         <div class="sol-campo"><label>Expedición *</label>
           <div class="campo-fecha">
             <input type="text" name="fecha_expedicion" data-fecha="expedicion" required inputmode="numeric"
-                   placeholder="dd/mm/aaaa" autocomplete="off">
+                   placeholder="dd/mm/aaaa" autocomplete="off"
+                   th:value="${documentoForm != null} ? ${documentoForm['fecha_expedicion']}">
             <button type="button" class="btn-calendario" title="Elegir en el calendario"
                     aria-label="Elegir la fecha de expedición en el calendario"><i class="fas fa-calendar-days"></i></button>
             <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">
@@ -177,7 +182,8 @@
         <div class="sol-campo"><label>Vencimiento</label>
           <div class="campo-fecha">
             <input type="text" name="fecha_vencimiento" data-fecha="vencimiento" inputmode="numeric"
-                   placeholder="dd/mm/aaaa" autocomplete="off">
+                   placeholder="dd/mm/aaaa" autocomplete="off"
+                   th:value="${documentoForm != null} ? ${documentoForm['fecha_vencimiento']}">
             <button type="button" class="btn-calendario" title="Elegir en el calendario"
                     aria-label="Elegir la fecha de vencimiento en el calendario"><i class="fas fa-calendar-days"></i></button>
             <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">

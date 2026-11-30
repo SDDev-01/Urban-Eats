@@ -155,30 +155,33 @@
         <div class="sol-grid">
           <div class="sol-campo">
             <label>Número o código</label>
-            <input th:name="'doc_numero_' + ${i.index}" maxlength="50" autocomplete="off">
+            <input th:name="'doc_numero_' + ${i.index}" maxlength="50" autocomplete="off"
+                   th:value="${datos['doc_numero_' + i.index]}">
           </div>
           <div class="sol-campo" th:if="${tipo == 'Certificado manipulacion' or tipo == 'Certificado medico'}">
             <label>Nombre del manipulador *</label>
-            <input th:name="'doc_titular_' + ${i.index}" maxlength="150">
+            <input th:name="'doc_titular_' + ${i.index}" maxlength="150" th:value="${datos['doc_titular_' + i.index]}">
           </div>
           <div class="sol-campo" th:if="${tipo == 'Concepto sanitario'}">
             <label>Resultado</label>
             <select th:name="'doc_resultado_' + ${i.index}">
               <option value="Favorable">Favorable</option>
-              <option value="Favorable con requerimientos">Favorable con requerimientos</option>
-              <option value="Desfavorable">Desfavorable</option>
+              <option value="Favorable con requerimientos"
+                      th:selected="${datos['doc_resultado_' + i.index] == 'Favorable con requerimientos'}">Favorable con requerimientos</option>
+              <option value="Desfavorable" th:selected="${datos['doc_resultado_' + i.index] == 'Desfavorable'}">Desfavorable</option>
             </select>
           </div>
           <div class="sol-campo" th:if="${tipo == 'Certificado manipulacion'}">
             <label>Horas del curso *</label>
             <input th:name="'doc_horas_' + ${i.index}" inputmode="numeric" autocomplete="off"
-                   data-solo-numeros="3" placeholder="Mínimo 10">
+                   data-solo-numeros="3" placeholder="Mínimo 10" th:value="${datos['doc_horas_' + i.index]}">
           </div>
           <div class="sol-campo">
             <label>Fecha de expedición *</label>
             <div class="campo-fecha">
               <input type="text" th:name="'doc_expedicion_' + ${i.index}" data-fecha="expedicion"
-                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off"
+                     th:value="${datos['doc_expedicion_' + i.index]}">
               <button type="button" class="btn-calendario" title="Elegir en el calendario"
                       aria-label="Elegir la fecha de expedición en el calendario"><i class="fas fa-calendar-days"></i></button>
               <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">
@@ -188,7 +191,8 @@
             <label>Fecha de vencimiento</label>
             <div class="campo-fecha">
               <input type="text" th:name="'doc_vencimiento_' + ${i.index}" data-fecha="vencimiento"
-                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off">
+                     inputmode="numeric" placeholder="dd/mm/aaaa" autocomplete="off"
+                     th:value="${datos['doc_vencimiento_' + i.index]}">
               <button type="button" class="btn-calendario" title="Elegir en el calendario"
                       aria-label="Elegir la fecha de vencimiento en el calendario"><i class="fas fa-calendar-days"></i></button>
               <input type="date" class="fecha-nativa" tabindex="-1" aria-hidden="true">
@@ -196,7 +200,15 @@
           </div>
           <div class="sol-campo">
             <label>Archivo PDF *</label>
-            <input type="file" accept="application/pdf" th:name="'doc_archivo_' + ${i.index}">
+            <input type="file" accept="application/pdf" th:name="'doc_archivo_' + ${i.index}"
+                   th:attr="data-guardado=${pdfsGuardados != null ? pdfsGuardados.get(i.index) : null}">
+            <!-- PDF conservado de un intento con errores: no hay que adjuntarlo otra vez. -->
+            <div class="ayuda archivo-guardado" th:if="${pdfsGuardados != null and pdfsGuardados.get(i.index) != null}">
+              <i class="fas fa-paperclip"></i> <strong th:text="${pdfsGuardados.get(i.index)}">archivo.pdf</strong>
+              ya está adjunto y se conserva. Si eliges otro archivo, se reemplaza.
+              <label style="display:inline-flex;gap:0.3rem;align-items:center;margin-left:0.4rem;">
+                <input type="checkbox" th:name="'doc_quitar_' + ${i.index}"> Quitarlo</label>
+            </div>
           </div>
         </div>
       </div>
@@ -205,7 +217,8 @@
     <!-- ===== Autorizacion y envio ===== -->
     <div class="sol-card">
       <label th:if="${codigoEdicion == null}" style="display:flex;gap:0.6rem;font-size:0.9rem;align-items:flex-start;">
-        <input type="checkbox" name="autoriza_datos" required style="margin-top:0.25rem;">
+        <input type="checkbox" name="autoriza_datos" required style="margin-top:0.25rem;"
+               th:checked="${datos['autoriza_datos'] == true}">
         <span>Autorizo a Urban Eats a tratar mis datos personales y los de mi negocio para verificar la vinculación,
           según la Ley 1581 de 2012 de protección de datos personales. *</span>
       </label>
